@@ -1,6 +1,7 @@
 import torch
 
 from models.gpt2 import GPT2Model
+from models.quadaptergpt2 import QuadapterModel
 
 from transformers import GPT2Model as OpenAIGPT2Model
 from utils import model_size_to_params
@@ -23,7 +24,7 @@ def test_gpt2(model_size='gpt2'):
   att_mask = att_mask.unsqueeze(-1)
   outputs['last_hidden_state'] = outputs['last_hidden_state'] * att_mask
   openai_outputs *= att_mask
-
+  
   assert torch.allclose(outputs['last_hidden_state'], openai_outputs, atol=1e-1, rtol=1e-2)
 
   print("Your GPT2 implementation is correct!")

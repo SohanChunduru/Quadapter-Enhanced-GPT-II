@@ -1,4 +1,5 @@
 import torch
+import torch.nn.init as init
 
 from einops import rearrange
 from torch import nn
@@ -16,6 +17,14 @@ class CausalSelfAttention(nn.Module):
     self.query = nn.Linear(config.hidden_size, self.all_head_size)
     self.key = nn.Linear(config.hidden_size, self.all_head_size)
     self.value = nn.Linear(config.hidden_size, self.all_head_size)
+
+
+    init.xavier_uniform_(self.query.weight)
+    init.xavier_uniform_(self.key.weight)
+    init.xavier_uniform_(self.value.weight)
+    init.zeros_(self.query.bias)
+    init.zeros_(self.key.bias)
+    init.zeros_(self.value.bias)
     # This dropout is applied to normalized attention scores following the original
     # implementation of transformer. Although it is a bit unusual, we empirically
     # observe that it yields better performance.
@@ -32,9 +41,17 @@ class CausalSelfAttention(nn.Module):
     return proj
 
   def attention(self, key, query, value, attention_mask):
-
-    ### YOUR CODE HERE
-    raise NotImplementedError
+    q_k = torch.matmul(query, torch.transpose(key, -2, -1))
+    dimensions = key.shape[-1]
+    q_k = q_k / (dimensions ** 0.5)
+    mask = torch.full_like(q_k, float('-inf'))  
+    mask = torch.triu(mask, diagonal=1)
+    masked_q_k = q_k + mask + attention_mask
+    softmaxed_q_k = torch.nn.functional.softmax(masked_q_k, dim=-1)
+    final_output = softmaxed_q_k @ value
+    final_output = torch.transpose(final_output, 1, 2)
+    final_output = final_output.contiguous().view(final_output.shape[0], final_output.shape[1], self.all_head_size)
+    return final_output
 
 
   def forward(self, hidden_states, attention_mask):

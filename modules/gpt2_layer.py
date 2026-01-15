@@ -17,6 +17,8 @@ class GPT2Layer(nn.Module):
     self.interm_dense = nn.Linear(config.hidden_size, config.intermediate_size)
     self.interm_af = F.gelu
     # Add-norm for feed forward.
+
+
     self.out_dense = nn.Linear(config.intermediate_size, config.hidden_size)
     self.out_layer_norm = nn.LayerNorm(config.hidden_size, eps=config.layer_norm_eps)
     self.out_dropout = nn.Dropout(config.hidden_dropout_prob)
@@ -30,7 +32,9 @@ class GPT2Layer(nn.Module):
         IN THIS FUNCTION.
     """
     ### YOUR CODE HERE
-    raise NotImplementedError
+    transform = dense_layer(output)
+    dropout_output = dropout(transform)
+    return dropout_output + input
 
 
   def forward(self, hidden_states, attention_mask):
@@ -41,7 +45,14 @@ class GPT2Layer(nn.Module):
            - Apply dropout, residual connection, and layer normalization according to the plot in the assignment. (Use self.add)
            - A feed-forward layer that applies transformations to further refine the hidden states.
     """
+    normalized_hidden_states = self.attention_layer_norm(hidden_states)
+    post_attention = self.self_attention(normalized_hidden_states, attention_mask)
+    post_add = self.add(hidden_states, post_attention, self.attention_dense, self.attention_dropout)
+    normalized_post_add = self.out_layer_norm(post_add)
+    post_interm_dense = self.interm_dense(normalized_post_add)
 
+    gelu = self.interm_af(post_interm_dense)
+    self.final_output = self.add(post_add, gelu, self.out_dense, self.out_dropout)
+
+    return self.final_output
     ### YOUR CODE HERE
-    raise NotImplementedError
-

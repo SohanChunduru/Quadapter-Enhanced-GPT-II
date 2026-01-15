@@ -49,6 +49,7 @@ class SonnetGPT(nn.Module):
     self.gpt = GPT2Model.from_pretrained(model=args.model_size, d=args.d, l=args.l, num_heads=args.num_heads)
     self.tokenizer = GPT2Tokenizer.from_pretrained('gpt2')
     self.tokenizer.pad_token = self.tokenizer.eos_token
+    self.lm_head = nn.Linear(self.gpt.config.hidden_size, self.gpt.config.vocab_size)
 
     # By default, fine-tune the full model. TODO: this is maybe not idea.
     for param in self.gpt.parameters():
@@ -61,7 +62,13 @@ class SonnetGPT(nn.Module):
     not just the distribution over next tokens for the last token!
     """
     ### YOUR CODE HERE
-    raise NotImplementedError
+    outputs = self.gpt(input_ids=input_ids, attention_mask=attention_mask)
+    hidden_states = outputs["last_hidden_state"]  # Shape: (batch_size, seq_length, hidden_dim)
+        
+    logits = self.lm_head(hidden_states)  # Shape: (batch_size, seq_length, vocab_size)
+
+
+    return logits
 
 
   def get_device(self):

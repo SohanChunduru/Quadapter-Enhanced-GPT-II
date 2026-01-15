@@ -61,7 +61,27 @@ class AdamW(Optimizer):
                 ###
                 ###       Refer to the default project handout for more details.
                 ### YOUR CODE HERE
-                raise NotImplementedError
 
+            if len(state) == 0:
+                state["step"] = 0
+                state["m"] = torch.zeros_like(p.data)
+                state["v"] = torch.zeros_like(p.data)
+
+            beta_1, beta_2 = group["betas"]
+            eps = group["eps"]
+            weight_decay = group["weight_decay"]
+            state["step"] += 1
+            t = state["step"]
+            
+            state["m"] = beta_1 * state["m"] + (1 - beta_1) * grad
+            state["v"] = beta_2 * state["v"] + (1 - beta_2) * (grad ** 2)
+            m_t = state["m"]
+            v_t = state["v"]
+
+            alpha_t = alpha * (1 - beta_2 ** t) ** 0.5 / (1 - beta_1 ** t)
+            p.data -= alpha_t * m_t / (v_t ** 0.5 + eps)
+
+            if weight_decay > 0:
+                p.data -= alpha * weight_decay * p.data
 
         return loss
